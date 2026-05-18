@@ -21,3 +21,15 @@ bsp write
 bsp reload
 catch {bsp regenerate}
 platform generate
+platform active {qpsk_lvgl_platform}
+platform config -updatehw {G:/zynq/FPGA_project/Zynq_web_scope/vitis_eth/system_wrapper.xsa}
+platform generate
+platform config -updatehw {G:/zynq/FPGA_project/Zynq_web_scope/vitis_eth/system_wrapper.xsa}
+platform generate -domains 
+platform config -updatehw {G:/zynq/FPGA_project/Zynq_web_scope/vitis_eth/system_wrapper.xsa}
+platform generate -domains 
+platform active {qpsk_lvgl_platform}
+platform config -updatehw {G:/zynq/FPGA_project/Zynq_web_scope/vitis_eth/system_wrapper.xsa}
+platform generate -domains 
+platform config -updatehw {G:/zynq/FPGA_project/Zynq_web_scope/vitis_eth/system_wrapper.xsa}
+platform generate -domains 

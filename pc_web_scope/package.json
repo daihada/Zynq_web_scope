@@ -1,0 +1,9 @@
+{
+  "name": "zynq-web-scope",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local web oscilloscope for Zynq AXI DMA capture",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

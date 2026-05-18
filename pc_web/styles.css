@@ -54,9 +54,65 @@ h2 {
 
 .actions {
   display: flex;
+  align-items: center;
   gap: 10px;
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+.mode-switch {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+}
+
+.mode-switch label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 9px;
+  border-radius: 4px;
+  color: #334155;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.mode-switch input {
+  margin: 0;
+}
+
+.mode-switch label:has(input:checked) {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.size-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 4px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 14px;
+}
+
+.size-select select {
+  min-width: 72px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #172033;
+  font: inherit;
+  padding: 4px 6px;
 }
 
 .file-button,
@@ -127,7 +183,7 @@ canvas {
   display: block;
   width: 100%;
   margin-top: 10px;
-  image-rendering: pixelated;
+  image-rendering: auto;
   border: 1px solid #e2e8f0;
   background: #0f172a;
 }
@@ -178,8 +234,15 @@ pre {
   }
 
   .file-button,
-  button {
+  button,
+  .mode-switch,
+  .size-select {
     width: 100%;
     text-align: center;
+  }
+
+  .mode-switch,
+  .size-select {
+    justify-content: center;
   }
 }

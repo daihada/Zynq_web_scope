@@ -1,72 +1,116 @@
-# QPSK_lvgl
+# Zynq Web Scope
 
-Zynq-7020 数字基带 QPSK 图片传输验证工程。
+Zynq-7020 based web oscilloscope and mixed-signal loopback demo.
 
-## 当前已验证功能
+The current design generates PWM waveforms in PL, filters and scales the signal externally, samples it through XADC VAUX2, transfers frames to DDR with AXI DMA ping-pong buffering, and streams the captured waveform to a browser over lwIP TCP.
 
-- Vivado 工程基于 `system_wrapper` block design。
-- 新增 `qpsk_baseband_axi` AXI-Lite 外设，基地址 `0x43C00000`。
-- QPSK 数字 IO 外部回环已通过：
-  - `qpsk_tx_i_0 -> T9 -> U8 pin55`
-  - `qpsk_rx_i_0 -> U10 -> U8 pin57`
-  - `qpsk_tx_q_0 -> W9 -> U8 pin56`
-  - `qpsk_rx_q_0 -> V8 -> U8 pin58`
-- 内部 loopback、杜邦线外部 loopback、错误注入测试均通过。
-- PS GEM0/lwIP TCP 服务可通过 `192.168.1.10:6001` 收发数据。
-- PC 本地网页可上传图片，转为 `128x128` 灰度，经 Zynq QPSK 链路回传显示。
+## Current Features
 
-## 目录说明
+- Vivado block design based on `system_wrapper`.
+- PL PWM waveform output on `analog_pwm_out`.
+- XADC VAUX2 input on `ad2_p/ad2_n`.
+- Button control on `wave_btn`:
+  - short press: switch frequency
+  - long press over 2 seconds: switch waveform
+- AXI DMA S2MM path:
+  - `pwm_xadc_axis_source -> AXI DMA -> PS DDR`
+  - DMA control base address: `0x40400000`
+  - AXI GPIO control base address: `0x41200000`
+- Vitis/lwIP TCP service on `192.168.1.10:6002`.
+- PC web interface at `http://127.0.0.1:8081`.
+- Browser display:
+  - PWM target waveform
+  - XADC actual waveform
+  - frame count, elapsed time, min/max values, first captured words
 
-- `FFT.xpr`：Vivado 工程入口。
-- `FFT.srcs/`：Vivado 源码、block design、约束文件。
-- `vitis_eth/qpsk_eth_echo/src/`：lwIP TCP + QPSK AXI 数据服务源码。
-- `vitis_eth/qpsk_lvgl_platform/hw/`：当前导出的 XSA/bitstream/PS init 文件。
-- `pc_web/`：PC 端本地网页和 Node TCP 桥接服务。
+## Hardware Pins
 
-## PC 网页运行
+```tcl
+set_property PACKAGE_PIN T20 [get_ports analog_pwm_out]
+set_property IOSTANDARD LVCMOS33 [get_ports analog_pwm_out]
+set_property DRIVE 8 [get_ports analog_pwm_out]
+set_property SLEW SLOW [get_ports analog_pwm_out]
 
-确保板端运行 `qpsk_eth_echo`，电脑有线网卡设置到同一网段，例如：
+set_property PACKAGE_PIN K16 [get_ports wave_btn]
+set_property IOSTANDARD LVCMOS33 [get_ports wave_btn]
+set_property PULLUP true [get_ports wave_btn]
 
-```text
-IP:   192.168.1.100
-Mask: 255.255.255.0
+set_property PACKAGE_PIN M19 [get_ports ad2_p]
+set_property IOSTANDARD LVCMOS33 [get_ports ad2_p]
+
+set_property PACKAGE_PIN M20 [get_ports ad2_n]
+set_property IOSTANDARD LVCMOS33 [get_ports ad2_n]
 ```
 
-然后在 PC 上运行：
+Use an external low-pass filter and divider between `analog_pwm_out` and XADC. Keep the XADC input within the board/XADC safe range.
+
+## Data Format
+
+Each captured sample is one 32-bit word:
+
+```text
+[31:16] = PWM target sample
+[15:0]  = XADC actual sample
+```
+
+Each frame contains:
+
+```text
+1024 words = 4096 bytes
+```
+
+## TCP Protocol
+
+Board IP:
+
+```text
+192.168.1.10
+```
+
+TCP port:
+
+```text
+6002
+```
+
+Commands:
+
+```text
+CAP1 -> capture and return one 4096-byte frame
+STRM -> continuous ping-pong stream
+STOP -> stop stream
+```
+
+## PC Web App
+
+Run:
 
 ```powershell
-cd G:\zynq\FPGA_project\QPSK_lvgl\pc_web
+cd G:\zynq\FPGA_project\Zynq_web_scope\pc_web_scope
 npm start
 ```
 
-浏览器打开：
+Open:
 
 ```text
-http://127.0.0.1:8080
+http://127.0.0.1:8081
 ```
 
-## 关键寄存器
+The Node service bridges the browser to the Zynq TCP server.
 
-QPSK AXI 基地址：
+## Main Files
 
-```c
-#define QPSK_BASEADDR 0x43C00000U
-```
+- `FFT.xpr`: Vivado project.
+- `FFT.srcs/sources_1/bd/system/system.bd`: block design.
+- `FFT.srcs/sources_1/new/pwm_xadc_axis_source.v`: PWM generation, XADC sampling, AXI-Stream source.
+- `vitis_eth/web_scope_tcp/src/echo.c`: lwIP TCP capture server with pipelined ping-pong streaming.
+- `pc_web_scope/`: local browser UI and Node TCP bridge.
 
-常用寄存器：
+## Build Flow
 
-```text
-0x00 CTRL
-0x04 SYMBOL_DIV
-0x08 TXDATA
-0x0C RXDATA
-0x10 STATUS
-0x14 TX_COUNT
-0x18 RX_COUNT
-0x1C ERR_COUNT
-0x20 ERROR_INJECT
-```
-
-## 注意
-
-本仓库忽略了 Vivado/Vitis 的缓存、综合实现结果、Debug 输出和 workspace metadata。重新生成 bitstream 时，使用 Vivado 打开 `FFT.xpr`，完成 `Generate Bitstream` 后重新 `Export Hardware, Include bitstream` 并更新 Vitis platform。
+1. Open `FFT.xpr` in Vivado.
+2. Generate bitstream.
+3. Export hardware with bitstream.
+4. In Vitis, update hardware specification and rebuild the platform.
+5. Build and run `web_scope_tcp`.
+6. Start `pc_web_scope` on the PC.

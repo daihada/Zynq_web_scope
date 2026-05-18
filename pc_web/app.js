@@ -1,8 +1,9 @@
-const SIZE = 128;
-const PIXELS = SIZE * SIZE;
+const DEFAULT_SIZE = 256;
 
 const fileInput = document.getElementById("fileInput");
 const sendButton = document.getElementById("sendButton");
+const modeInputs = Array.from(document.querySelectorAll("input[name='imageMode']"));
+const sizeSelect = document.getElementById("sizeSelect");
 const target = document.getElementById("target");
 const logEl = document.getElementById("log");
 
@@ -16,8 +17,21 @@ const byteErrors = document.getElementById("byteErrors");
 const bitErrors = document.getElementById("bitErrors");
 const elapsedValue = document.getElementById("elapsedValue");
 const throughputValue = document.getElementById("throughputValue");
+let sourceFile = null;
+let payload = null;
+let imageMode = "gray";
+let imageSize = DEFAULT_SIZE;
 
-let grayscale = null;
+function pixelCount() {
+  return imageSize * imageSize;
+}
+
+function resizeImageCanvases() {
+  for (const canvas of [originalCanvas, recoveredCanvas, diffCanvas]) {
+    canvas.width = imageSize;
+    canvas.height = imageSize;
+  }
+}
 
 function log(message) {
   const time = new Date().toLocaleTimeString();
@@ -27,7 +41,7 @@ function log(message) {
 
 function drawGray(canvas, bytes) {
   const ctx = canvas.getContext("2d");
-  const image = ctx.createImageData(SIZE, SIZE);
+  const image = ctx.createImageData(imageSize, imageSize);
 
   for (let i = 0; i < bytes.length; i++) {
     const v = bytes[i];
@@ -41,12 +55,47 @@ function drawGray(canvas, bytes) {
   ctx.putImageData(image, 0, 0);
 }
 
-function drawDiff(original, recovered) {
-  const ctx = diffCanvas.getContext("2d");
-  const image = ctx.createImageData(SIZE, SIZE);
+function drawRgb(canvas, bytes) {
+  const ctx = canvas.getContext("2d");
+  const image = ctx.createImageData(imageSize, imageSize);
 
-  for (let i = 0; i < original.length; i++) {
-    const d = Math.abs(original[i] - recovered[i]);
+  for (let i = 0; i < pixelCount(); i++) {
+    const src = i * 3;
+    const dst = i * 4;
+    image.data[dst] = bytes[src];
+    image.data[dst + 1] = bytes[src + 1];
+    image.data[dst + 2] = bytes[src + 2];
+    image.data[dst + 3] = 255;
+  }
+
+  ctx.putImageData(image, 0, 0);
+}
+
+function drawPayload(canvas, bytes, mode) {
+  if (mode === "rgb") {
+    drawRgb(canvas, bytes);
+  } else {
+    drawGray(canvas, bytes);
+  }
+}
+
+function drawDiff(original, recovered, mode) {
+  const ctx = diffCanvas.getContext("2d");
+  const image = ctx.createImageData(imageSize, imageSize);
+
+  for (let i = 0; i < pixelCount(); i++) {
+    let d;
+    if (mode === "rgb") {
+      const o = i * 3;
+      d = Math.max(
+        Math.abs(original[o] - recovered[o]),
+        Math.abs(original[o + 1] - recovered[o + 1]),
+        Math.abs(original[o + 2] - recovered[o + 2])
+      );
+    } else {
+      d = Math.abs(original[i] - recovered[i]);
+    }
+
     const o = i * 4;
     image.data[o] = d ? 255 : 0;
     image.data[o + 1] = d ? Math.min(255, d * 4) : 0;
@@ -169,30 +218,41 @@ function updateMetrics(original, recovered, elapsedMs) {
 async function loadStatus() {
   const res = await fetch("/api/status");
   const status = await res.json();
-  target.textContent = `Zynq TCP target: ${status.boardHost}:${status.boardPort}, image ${status.imageWidth}x${status.imageHeight}`;
+  target.textContent = `Zynq TCP target: ${status.boardHost}:${status.boardPort}, image size selectable`;
 }
 
-async function imageToGray(file) {
+async function imageToPayload(file, mode) {
   const bitmap = await createImageBitmap(file);
   const canvas = document.createElement("canvas");
-  canvas.width = SIZE;
-  canvas.height = SIZE;
+  canvas.width = imageSize;
+  canvas.height = imageSize;
   const ctx = canvas.getContext("2d");
 
   ctx.fillStyle = "#000";
-  ctx.fillRect(0, 0, SIZE, SIZE);
+  ctx.fillRect(0, 0, imageSize, imageSize);
 
-  const scale = Math.min(SIZE / bitmap.width, SIZE / bitmap.height);
+  const scale = Math.min(imageSize / bitmap.width, imageSize / bitmap.height);
   const drawW = Math.round(bitmap.width * scale);
   const drawH = Math.round(bitmap.height * scale);
-  const dx = Math.floor((SIZE - drawW) / 2);
-  const dy = Math.floor((SIZE - drawH) / 2);
+  const dx = Math.floor((imageSize - drawW) / 2);
+  const dy = Math.floor((imageSize - drawH) / 2);
   ctx.drawImage(bitmap, dx, dy, drawW, drawH);
 
-  const rgba = ctx.getImageData(0, 0, SIZE, SIZE).data;
-  const gray = new Uint8Array(PIXELS);
+  const rgba = ctx.getImageData(0, 0, imageSize, imageSize).data;
+  if (mode === "rgb") {
+    const rgb = new Uint8Array(pixelCount() * 3);
+    for (let i = 0; i < pixelCount(); i++) {
+      const src = i * 4;
+      const dst = i * 3;
+      rgb[dst] = rgba[src];
+      rgb[dst + 1] = rgba[src + 1];
+      rgb[dst + 2] = rgba[src + 2];
+    }
+    return rgb;
+  }
 
-  for (let i = 0; i < PIXELS; i++) {
+  const gray = new Uint8Array(pixelCount());
+  for (let i = 0; i < pixelCount(); i++) {
     const o = i * 4;
     gray[i] = Math.round(rgba[o] * 0.299 + rgba[o + 1] * 0.587 + rgba[o + 2] * 0.114);
   }
@@ -200,35 +260,59 @@ async function imageToGray(file) {
   return gray;
 }
 
-fileInput.addEventListener("change", async () => {
-  const file = fileInput.files[0];
-  if (!file) return;
-
+async function prepareImage(file) {
   try {
-    grayscale = await imageToGray(file);
-    drawGray(originalCanvas, grayscale);
-    drawGray(recoveredCanvas, new Uint8Array(PIXELS));
-    drawDiff(grayscale, new Uint8Array(PIXELS));
-    drawConstellation(grayscale, grayscale);
+    resizeImageCanvases();
+    payload = await imageToPayload(file, imageMode);
+    const blank = new Uint8Array(payload.length);
+    drawPayload(originalCanvas, payload, imageMode);
+    drawPayload(recoveredCanvas, blank, imageMode);
+    drawDiff(payload, blank, imageMode);
+    drawConstellation(payload, payload);
     sendButton.disabled = false;
-    log(`Loaded ${file.name}, converted to ${SIZE}x${SIZE} grayscale (${PIXELS} bytes).`);
+    log(`Loaded ${file.name}, converted to ${imageSize}x${imageSize} ${imageMode === "rgb" ? "RGB888" : "grayscale"} (${payload.length} bytes).`);
   } catch (err) {
     log(`Image load failed: ${err.message}`);
+  }
+}
+
+fileInput.addEventListener("change", async () => {
+  sourceFile = fileInput.files[0];
+  if (!sourceFile) return;
+  await prepareImage(sourceFile);
+});
+
+for (const input of modeInputs) {
+  input.addEventListener("change", async () => {
+    if (!input.checked) return;
+    imageMode = input.value;
+    log(`Image mode changed to ${imageMode === "rgb" ? "RGB888 color" : "grayscale"}.`);
+    if (sourceFile) {
+      await prepareImage(sourceFile);
+    }
+  });
+}
+
+sizeSelect.addEventListener("change", async () => {
+  imageSize = Number(sizeSelect.value);
+  log(`Image size changed to ${imageSize}x${imageSize}.`);
+  if (sourceFile) {
+    await prepareImage(sourceFile);
   }
 });
 
 sendButton.addEventListener("click", async () => {
-  if (!grayscale) return;
+  if (!payload) return;
 
   sendButton.disabled = true;
-  log("Sending image payload through Zynq QPSK TCP bridge...");
+  log(`Sending ${payload.length} bytes through Zynq QPSK TCP bridge...`);
 
   try {
     const started = performance.now();
     const res = await fetch("/api/transfer", {
       method: "POST",
       headers: { "Content-Type": "application/octet-stream" },
-      body: grayscale
+      body: payload
     });
 
     if (!res.ok) {
@@ -240,10 +324,10 @@ sendButton.addEventListener("click", async () => {
     const recovered = new Uint8Array(await res.arrayBuffer());
     const elapsedMs = Number.isFinite(elapsedHeader) ? elapsedHeader : performance.now() - started;
 
-    drawGray(recoveredCanvas, recovered);
-    drawDiff(grayscale, recovered);
-    drawConstellation(grayscale, recovered);
-    updateMetrics(grayscale, recovered, elapsedMs);
+    drawPayload(recoveredCanvas, recovered, imageMode);
+    drawDiff(payload, recovered, imageMode);
+    drawConstellation(payload, recovered);
+    updateMetrics(payload, recovered, elapsedMs);
     log(`Received ${recovered.length} bytes in ${elapsedMs.toFixed(1)} ms.`);
   } catch (err) {
     log(`Transfer failed: ${err.message}`);

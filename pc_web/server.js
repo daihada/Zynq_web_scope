@@ -8,7 +8,7 @@ const HTTP_HOST = "127.0.0.1";
 const HTTP_PORT = 8080;
 const BOARD_HOST = process.env.QPSK_BOARD_HOST || "192.168.1.10";
 const BOARD_PORT = Number(process.env.QPSK_BOARD_PORT || 6001);
-const MAX_PAYLOAD = 1024 * 1024;
+const MAX_PAYLOAD = 2 * 1024 * 1024;
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -58,7 +58,7 @@ function sendBoardPayload(payload) {
     const timer = setTimeout(() => {
       client.destroy();
       reject(new Error("Timed out waiting for board response"));
-    }, 10000);
+    }, 30000);
 
     client.on("connect", () => {
       client.write(payload);
@@ -129,8 +129,8 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 200, {
         boardHost: BOARD_HOST,
         boardPort: BOARD_PORT,
-        imageWidth: 128,
-        imageHeight: 128
+        sizes: [128, 256, 512],
+        defaultSize: 256
       });
       return;
     }

@@ -1,3 +1,17 @@
+set_property PACKAGE_PIN T20 [get_ports analog_pwm_out]
+set_property IOSTANDARD LVCMOS33 [get_ports analog_pwm_out]
+set_property DRIVE 8 [get_ports analog_pwm_out]
+set_property SLEW SLOW [get_ports analog_pwm_out]
+
+set_property PACKAGE_PIN K16 [get_ports wave_btn]
+set_property IOSTANDARD LVCMOS33 [get_ports wave_btn]
+set_property PULLUP true [get_ports wave_btn]
+
+set_property PACKAGE_PIN M19 [get_ports ad2_p]
+set_property IOSTANDARD LVCMOS33 [get_ports ad2_p]
+
+set_property PACKAGE_PIN M20 [get_ports ad2_n]
+set_property IOSTANDARD LVCMOS33 [get_ports ad2_n]
 
 # =========================
 # PS SPI0 EMIO -> ILI9341 LCD
@@ -73,21 +87,3 @@ set_property IOSTANDARD LVCMOS33 [get_ports SPI_1_0_ss1_o]
 
 set_property PACKAGE_PIN V18 [get_ports SPI_1_0_ss2_o]
 set_property IOSTANDARD LVCMOS33 [get_ports SPI_1_0_ss2_o]
-
-set_property PACKAGE_PIN T9 [get_ports qpsk_tx_i_0]
-set_property IOSTANDARD LVCMOS33 [get_ports qpsk_tx_i_0]
-set_property DRIVE 8 [get_ports qpsk_tx_i_0]
-set_property SLEW SLOW [get_ports qpsk_tx_i_0]
-
-set_property PACKAGE_PIN W9 [get_ports qpsk_tx_q_0]
-set_property IOSTANDARD LVCMOS33 [get_ports qpsk_tx_q_0]
-set_property DRIVE 8 [get_ports qpsk_tx_q_0]
-set_property SLEW SLOW [get_ports qpsk_tx_q_0]
-
-set_property PACKAGE_PIN U10 [get_ports qpsk_rx_i_0]
-set_property IOSTANDARD LVCMOS33 [get_ports qpsk_rx_i_0]
-set_property PULLDOWN true [get_ports qpsk_rx_i_0]
-
-set_property PACKAGE_PIN V8 [get_ports qpsk_rx_q_0]
-set_property IOSTANDARD LVCMOS33 [get_ports qpsk_rx_q_0]
-set_property PULLDOWN true [get_ports qpsk_rx_q_0]

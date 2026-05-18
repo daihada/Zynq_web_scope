@@ -14,6 +14,18 @@
         <p id="target">Zynq TCP target: --</p>
       </div>
       <div class="actions">
+        <div class="mode-switch" aria-label="image mode">
+          <label><input type="radio" name="imageMode" value="gray" checked> Gray</label>
+          <label><input type="radio" name="imageMode" value="rgb"> RGB</label>
+        </div>
+        <label class="size-select">
+          Size
+          <select id="sizeSelect">
+            <option value="128">128</option>
+            <option value="256" selected>256</option>
+            <option value="512">512</option>
+          </select>
+        </label>
         <label class="file-button">
           <input id="fileInput" type="file" accept="image/*">
           Choose Image

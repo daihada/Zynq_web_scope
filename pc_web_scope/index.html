@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Zynq Web Scope</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <section class="topbar">
+        <div>
+          <h1>Zynq Web Scope</h1>
+          <p id="targetText">Zynq TCP target: --</p>
+        </div>
+        <div class="actions">
+          <button id="captureBtn" type="button">Capture</button>
+          <button id="streamBtn" type="button">Stream</button>
+        </div>
+      </section>
+
+      <section class="stats">
+        <div class="stat">
+          <span>Samples</span>
+          <strong id="samplesValue">--</strong>
+        </div>
+        <div class="stat">
+          <span>Elapsed</span>
+          <strong id="elapsedValue">--</strong>
+        </div>
+        <div class="stat">
+          <span>Frames</span>
+          <strong id="framesValue">--</strong>
+        </div>
+        <div class="stat">
+          <span>Min / Max ADC</span>
+          <strong id="rampRangeValue">--</strong>
+        </div>
+        <div class="stat">
+          <span>Min / Max Target</span>
+          <strong id="triRangeValue">--</strong>
+        </div>
+      </section>
+
+      <section class="scope-grid">
+        <div class="scope-panel">
+          <div class="panel-head">
+            <h2>Waveform</h2>
+            <div class="legend">
+              <span><i class="tri-dot"></i>PWM Target</span>
+              <span><i class="ramp-dot"></i>ADC Actual</span>
+            </div>
+          </div>
+          <canvas id="waveCanvas" width="1200" height="680"></canvas>
+        </div>
+
+        <div class="scope-panel side-panel">
+          <div class="panel-head">
+            <h2>First Words</h2>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Raw</th>
+                <th>Target</th>
+                <th>ADC</th>
+              </tr>
+            </thead>
+            <tbody id="sampleTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="log-panel">
+        <h2>Log</h2>
+        <pre id="logBox"></pre>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -12,7 +12,7 @@ FFT.ip_user_files/
 FFT.runs/
 FFT.sim/
 
-# Old copied Vitis workspace. The active Ethernet/QPSK app lives under vitis_eth/.
+# Old copied Vitis workspace. The active Web Scope apps live under vitis_eth/.
 vitis/
 
 # Vitis/Eclipse workspace metadata and generated build output
@@ -35,6 +35,8 @@ vitis_eth/**/*.sc
 
 # Vitis generated platform/domain/FSBL trees are reproducible from the XSA.
 vitis_eth/qpsk_eth_echo_system/
+vitis_eth/dma_capture_test_system/
+vitis_eth/web_scope_tcp_system/
 vitis_eth/qpsk_lvgl_platform/**
 !vitis_eth/qpsk_lvgl_platform/
 !vitis_eth/qpsk_lvgl_platform/.project
